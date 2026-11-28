@@ -59,7 +59,10 @@ def ask(body: AskRequest,
     # nor write either cache, so they are always built from current HR data
     # and never served to a colleague (INC-02).
     personal = bool(x_employee_id) and hr.is_personal(question)
-    scope = cache.Scope(tenant_id=tenant_id)
+    # The scope carries the tenant's current knowledge version (INC-03): answers
+    # cached before any publish/delete that changed the documents are unreachable.
+    scope = None if personal else cache.Scope(tenant_id=tenant_id,
+                                              knowledge_version=knowledge.version(tenant_id))
     capture = telemetry.capture_content()
 
     with telemetry.tracer.start_as_current_span("ask") as span:

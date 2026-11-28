@@ -4,7 +4,7 @@ import hashlib
 import logging
 from pathlib import Path
 
-from . import config, db, llm
+from . import cache, config, db, llm
 
 log = logging.getLogger("assistant.knowledge")
 
@@ -65,6 +65,17 @@ def upsert_document(tenant_id: str, doc_id: str, title: str, content: str, conn=
     )
 
 
+def version(tenant_id: str, conn=None) -> str:
+    """Knowledge version of the tenant: SHA-256 over the sorted `doc_id:content_hash` lines of
+    its documents. Republishing identical content keeps it; any other change alters it."""
+    if conn is None:
+        with db.connect() as own:
+            return version(tenant_id, own)
+    rows = conn.execute("SELECT doc_id, content_hash FROM documents WHERE tenant_id = %s ORDER BY doc_id",
+                        (tenant_id,)).fetchall()
+    return hashlib.sha256("\n".join(f"{r[0]}:{r[1]}" for r in rows).encode()).hexdigest()
+
+
 def list_documents(tenant_id: str) -> list[dict]:
     with db.connect() as conn:
         rows = conn.execute("SELECT doc_id, title, updated_at FROM documents WHERE tenant_id = %s ORDER BY doc_id",
@@ -98,8 +109,9 @@ def _prepare(documents: dict[str, tuple[str, str, str]], indexed: dict[str, str]
 
 
 def _apply(conn, tenant_id: str, documents: dict, prepared: dict) -> dict:
-    """Writes prepared chunks and removes chunks of documents that no longer exist (R12).
-    Must run inside the caller's transaction."""
+    """Writes prepared chunks, removes chunks of documents that no longer exist (R12) and purges
+    the tenant's cached answers of any other knowledge version (R13). Must run inside the
+    caller's transaction, after the document change."""
     for doc_id, (doc_hash, title, pieces, vectors) in prepared.items():
         conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
         for ordinal, (text, vector) in enumerate(zip(pieces, vectors)):
@@ -112,11 +124,12 @@ def _apply(conn, tenant_id: str, documents: dict, prepared: dict) -> dict:
         "DELETE FROM chunks WHERE tenant_id = %s AND doc_id NOT IN "
         "(SELECT doc_id FROM documents WHERE tenant_id = %s) RETURNING doc_id",
         (tenant_id, tenant_id)).fetchall()})
+    purged = cache.purge_stale(conn, tenant_id, version(tenant_id, conn))
     summary = {"indexed": sorted(prepared),
                "unchanged": sorted(d for d in documents if d not in prepared),
                "removed": removed}
-    log.info("reindex tenant=%s indexed=%s unchanged=%s removed=%s",
-             tenant_id, summary["indexed"], summary["unchanged"], summary["removed"])
+    log.info("reindex tenant=%s indexed=%s unchanged=%s removed=%s purged_cache_rows=%s",
+             tenant_id, summary["indexed"], summary["unchanged"], summary["removed"], purged)
     return summary
 
 
@@ -131,7 +144,7 @@ def reindex(tenant_id: str) -> dict:
 
 def publish(tenant_id: str, doc_id: str, title: str, content: str) -> dict:
     """Publishes a document atomically: embeds first (outside any transaction), then stores the
-    document and its chunks in one transaction. Raises httpx.HTTPError when embedding fails,
+    document, its chunks and the cache purge in one transaction. Raises httpx.HTTPError when embedding fails,
     with nothing written. Returns the reindex summary."""
     documents, indexed = _read_state(tenant_id)
     documents[doc_id] = (title, content, content_hash(title, content))
@@ -142,7 +155,7 @@ def publish(tenant_id: str, doc_id: str, title: str, content: str) -> dict:
 
 
 def delete(tenant_id: str, doc_id: str) -> dict | None:
-    """Deletes a document and its chunks in one transaction. Returns None when it does not exist."""
+    """Deletes a document, its chunks and the stale cached answers in one transaction. Returns None when it does not exist."""
     documents, indexed = _read_state(tenant_id)
     if documents.pop(doc_id, None) is None:
         return None
