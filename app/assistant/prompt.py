@@ -69,11 +69,11 @@ def system_prompt() -> str:
 
 
 def employee_block(employee: dict) -> str:
+    # Data minimization: CPF and salary are never sent to the model (and so
+    # never reach the provider or the traces). No question needs them.
     return (
         "[source: colaborador]\n"
         f"Nome: {employee['name']}\n"
-        f"CPF: {employee['cpf']}\n"
-        f"Salário: {employee['salary']}\n"
         f"Saldo de férias disponível: {employee['vacation_days']} dias.\n"
         f"Benefícios ativos: {', '.join(employee['benefits'])}.\n"
     )
