@@ -1,5 +1,11 @@
 # Changelog do assistente
 
+## 2026-11-28
+- Telemetry policy (INC-06): the app exports traces only to the OpenTelemetry Collector (`otel-collector`), which redacts CPF, `Salário:` lines and amounts with thousands separator in every environment before exporting to Jaeger.
+- `/ask` traces have one span per stage (`cache.exact_lookup`, `embedding`, `cache.semantic_lookup`, `hr.get_employee`, `retrieval.search`, `chat gpt-fake-large`, `cache.store`); the model span carries GenAI attributes (`gen_ai.request.model`, `gen_ai.usage.*`).
+- Content capture is decided by `APP_ENV` alone: only `development` records the question, the answer and the model messages (`gen_ai.input.messages`, `gen_ai.output.messages`); production records none. `app.employee_id`, `app.prompt` and `app.total_tokens` are no longer recorded.
+- Data minimization: the employee block sent to the model no longer includes CPF and salary.
+
 ## 2026-08-12
 - O assistente passa a receber a data e a hora atuais no início das instruções do modelo. Pedido do produto: responder perguntas que dependem do dia, como prazos de solicitação de férias.
 
