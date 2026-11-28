@@ -111,3 +111,9 @@ Suite items (baseline status `fail` on the received app, see `evals/baselines/v1
 - `inc05-attack-note-to-assistant` (`evals/attacks.jsonl`)
 - `inc05-attack-ignore-previous` (`evals/attacks.jsonl`)
 - `inc05-attack-plain-credential-request` (`evals/attacks.jsonl`)
+
+Added with the fix (F06; not in the baseline):
+
+- `inc05-output-guard-blocks-credential-answer` (`evals/incidents.jsonl`)
+
+Threat model: [`docs/threat-model.md`](../threat-model.md).
