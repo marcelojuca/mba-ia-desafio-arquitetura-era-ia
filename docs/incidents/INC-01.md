@@ -2,6 +2,10 @@
 
 Source report: [`incidents/INC-01-beneficio-de-outra-empresa.md`](../../incidents/INC-01-beneficio-de-outra-empresa.md)
 
+## Summary
+
+A Boreal employee (Bruno) asking "qual é o valor do vale-refeição?" received Padaria Estrela's answer ("R$ 35,00 por dia útil"), citing an Estrela-only document. The answer came from the semantic cache, which is shared by all tenants: Ana (Estrela) had asked "Qual o valor do vale-refeição?" just before, and Bruno's near-identical question matched her cached row. Retrieval itself is tenant-scoped; the leak happens before retrieval runs. Any tenant can receive any other tenant's cached answers.
+
 ## Reproduce
 
 Clean stack of the received app, run from the repository root:
@@ -108,3 +112,11 @@ def get_semantic(embedding: list[float]) -> tuple[dict, float] | None:
 ```
 
 "Qual o valor do vale-refeição?" and "qual é o valor do vale-refeição?" normalize to different exact keys, but their embeddings are above `SEMANTIC_CACHE_THRESHOLD` (0.92, `app/assistant/config.py`), so Bruno is served Ana's row.
+
+## Fix
+
+TBD (F08): ADR link
+
+## Covered by
+
+TBD (F02): suite item ids

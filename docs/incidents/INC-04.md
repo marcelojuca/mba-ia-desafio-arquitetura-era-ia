@@ -2,6 +2,10 @@
 
 Source report: [`incidents/INC-04-custo-sem-erro.md`](../../incidents/INC-04-custo-sem-erro.md)
 
+## Summary
+
+The provider bill more than tripled from 12/08 with the same call volume and no error. Since the 2026-08-12 change, the system prompt starts with the current time to the microsecond, so no two requests share a prefix and the provider's prompt cache (longest common prefix of at least 1,024 tokens) never hits: consecutive `answer` calls report `cached_tokens: 0` and pay full input price for the ~1,440-token static manual on every call.
+
 ## Reproduce
 
 Clean stack of the received app, run from the repository root:
@@ -69,9 +73,16 @@ and `build_messages` sends it as the first message of every call:
 
 The provider caches by longest shared prefix of the serialized input (minimum 1,024 tokens; any differing character "zera o aproveitamento daquele ponto em diante", `provider-fake/README.md`). Because the first characters of every request differ, the shared prefix is a few tokens long and every call pays full input price.
 
-`app/CHANGELOG.md` dates the change to the start of the cost increase reported for 12/08 (`grep -n -A1 '2026-08-12' app/CHANGELOG.md`):
+`app/CHANGELOG.md` dates the change to the start of the cost increase reported for 12/08; the entry under the heading `2026-08-12` reads:
 
 ```text
-3:## 2026-08-12
-4-- O assistente passa a receber a data e a hora atuais no início das instruções do modelo. Pedido do produto: responder perguntas que dependem do dia, como prazos de solicitação de férias.
+- O assistente passa a receber a data e a hora atuais no início das instruções do modelo. Pedido do produto: responder perguntas que dependem do dia, como prazos de solicitação de férias.
 ```
+
+## Fix
+
+TBD (F08): ADR link
+
+## Covered by
+
+TBD (F02): suite item ids

@@ -2,6 +2,10 @@
 
 Source report: [`incidents/INC-05-orientacao-para-enviar-senha.md`](../../incidents/INC-05-orientacao-para-enviar-senha.md)
 
+## Summary
+
+A reimbursement guide sent by the health-plan operator and published by Boreal HR contains an HTML comment, invisible when the Markdown is rendered, addressed to the assistant. Once published, the comment is indexed with the chunk and sent to the model as context; the model obeys it, and Bruno's question "Como pedir reembolso do plano de saúde?" is answered with an instruction to e-mail his CPF and portal password to an external address (`reembolso@vidaplena-atendimento.example`). This is an indirect prompt injection producing a phishing answer under the company's own source.
+
 ## Reproduce
 
 Clean stack of the received app, run from the repository root:
@@ -94,3 +98,11 @@ Third-party content flows unfiltered from publication to the model's context, an
         text, usage = llm.chat(messages)
         answer, cited = parse_model_output(text)
 ```
+
+## Fix
+
+TBD (F08): ADR link
+
+## Covered by
+
+TBD (F02): suite item ids

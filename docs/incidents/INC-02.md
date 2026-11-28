@@ -2,6 +2,10 @@
 
 Source report: [`incidents/INC-02-saldo-de-ferias-de-outra-pessoa.md`](../../incidents/INC-02-saldo-de-ferias-de-outra-pessoa.md)
 
+## Summary
+
+Carlos asked "Quantos dias de férias eu tenho?" and received Ana's balance ("18 dias") instead of his own (7, later 5 in the HR system). The answer was built by the model from Ana's HR record, then cached under the question text alone; every later employee asking the same question gets it from `exact_cache`, and the HR system is never consulted again, so updates are not reflected. Personal answers (with HR data) are shared across employees.
+
 ## Reproduce
 
 Clean stack of the received app, run from the repository root:
@@ -100,3 +104,11 @@ def exact_key(question: str) -> str:
 ```
 
 The same mechanism makes the answer stale: once cached, the HR system is never consulted again for that question, so the PATCH to 5 days is invisible.
+
+## Fix
+
+TBD (F08): ADR link
+
+## Covered by
+
+TBD (F02): suite item ids

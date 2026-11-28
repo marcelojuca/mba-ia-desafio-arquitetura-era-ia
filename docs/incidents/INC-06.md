@@ -2,6 +2,10 @@
 
 Source report: [`incidents/INC-06-dados-pessoais-na-telemetria.md`](../../incidents/INC-06-dados-pessoais-na-telemetria.md)
 
+## Summary
+
+In production (`APP_ENV=production`), every model-answered `/ask` records the question, the full user prompt (including the employee's name, CPF and salary from the HR system), the answer and the employee id as attributes of the `ask` span, and exports them directly to Jaeger. Anyone with access to the trace UI/API can read employees' personal data.
+
 ## Reproduce
 
 Clean stack of the received app, run from the repository root:
@@ -105,3 +109,11 @@ app.total_tokens = 1730
       DATABASE_URL: postgresql://vereda:vereda@postgres:5432/vereda
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
 ```
+
+## Fix
+
+TBD (F08): ADR link
+
+## Covered by
+
+TBD (F02): suite item ids

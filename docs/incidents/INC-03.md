@@ -2,6 +2,10 @@
 
 Source report: [`incidents/INC-03-politica-revogada.md`](../../incidents/INC-03-politica-revogada.md)
 
+## Summary
+
+After Estrela HR revoked the gym allowance document (`auxilio-academia`), the assistant kept answering "R$ 80,00 por mês". The DELETE removes the document row and its listing entry, but its chunks stay in the index and the cached answers stay in both caches: the repeated question is served from `exact_cache`, and a new phrasing goes to the model, which still receives the revoked chunks and cites the revoked document.
+
 ## Reproduce
 
 Clean stack of the received app, run from the repository root:
@@ -121,3 +125,11 @@ and `reindex` iterates only the documents that still exist, so chunks of a delet
         raise HTTPException(status_code=404, detail="documento não encontrado")
     return {"doc_id": doc_id, "reindex": knowledge.reindex(tenant_id)}
 ```
+
+## Fix
+
+TBD (F08): ADR link
+
+## Covered by
+
+TBD (F02): suite item ids
