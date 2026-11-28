@@ -2,6 +2,8 @@
 
 Cache, RAG, observabilidade, avaliação e segurança a partir de seis incidentes reais
 
+> Link do exercício na plataforma Full Cycle: <https://plataforma.fullcycle.com.br/courses/a091b0fe-a5c6-4287-a3d3-1ec61defcfd3/413/224/266/conteudos?projeto=70&fase=315>
+
 ## Descrição
 
 Neste desafio você recebe um assistente com IA que já está em produção, com cache de respostas, RAG sobre os documentos de cada empresa cliente e telemetria, e uma pasta com seis incidentes abertos pelo suporte. Nenhum deles derrubou o sistema: todos responderam `200`. Sua missão é enxergar o que está acontecendo, transformar cada incidente em um teste que reprova, corrigir a arquitetura e provar, com um gate de qualidade que roda no seu computador e no GitHub Actions, que nenhum deles volta.
