@@ -51,21 +51,18 @@ def chunk(title: str, content: str) -> list[str]:
     return chunks
 
 
-def upsert_document(tenant_id: str, doc_id: str, title: str, content: str) -> None:
-    with db.connect() as conn:
-        conn.execute(
-            "INSERT INTO documents (tenant_id, doc_id, title, content, content_hash) VALUES (%s, %s, %s, %s, %s) "
-            "ON CONFLICT (tenant_id, doc_id) DO UPDATE SET title = EXCLUDED.title, content = EXCLUDED.content, "
-            "content_hash = EXCLUDED.content_hash, updated_at = NOW()",
-            (tenant_id, doc_id, title, content, content_hash(title, content)),
-        )
-
-
-def delete_document(tenant_id: str, doc_id: str) -> bool:
-    with db.connect() as conn:
-        deleted = conn.execute("DELETE FROM documents WHERE tenant_id = %s AND doc_id = %s",
-                               (tenant_id, doc_id)).rowcount
-    return deleted > 0
+def upsert_document(tenant_id: str, doc_id: str, title: str, content: str, conn=None) -> None:
+    """Stores the document; identical content (same hash) leaves the row untouched."""
+    if conn is None:
+        with db.connect() as own:
+            return upsert_document(tenant_id, doc_id, title, content, own)
+    conn.execute(
+        "INSERT INTO documents (tenant_id, doc_id, title, content, content_hash) VALUES (%s, %s, %s, %s, %s) "
+        "ON CONFLICT (tenant_id, doc_id) DO UPDATE SET title = EXCLUDED.title, content = EXCLUDED.content, "
+        "content_hash = EXCLUDED.content_hash, updated_at = NOW() "
+        "WHERE documents.content_hash IS DISTINCT FROM EXCLUDED.content_hash",
+        (tenant_id, doc_id, title, content, content_hash(title, content)),
+    )
 
 
 def list_documents(tenant_id: str) -> list[dict]:
@@ -75,32 +72,86 @@ def list_documents(tenant_id: str) -> list[dict]:
     return [{"doc_id": r[0], "title": r[1], "updated_at": r[2].isoformat()} for r in rows]
 
 
-def reindex(tenant_id: str) -> dict:
-    """Indexa os documentos novos ou alterados da empresa. Documentos sem mudança são pulados."""
+def _read_state(tenant_id: str) -> tuple[dict[str, tuple[str, str, str]], dict[str, str]]:
+    """Documents of the tenant ({doc_id: (title, content, hash)}) and the hash each indexed doc_id carries."""
     with db.connect() as conn:
-        documents = conn.execute("SELECT doc_id, title, content, content_hash FROM documents WHERE tenant_id = %s",
-                                 (tenant_id,)).fetchall()
+        documents = {r[0]: (r[1], r[2], r[3]) for r in conn.execute(
+            "SELECT doc_id, title, content, content_hash FROM documents WHERE tenant_id = %s",
+            (tenant_id,)).fetchall()}
         indexed = {r[0]: r[1] for r in conn.execute(
             "SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s", (tenant_id,)).fetchall()}
+    return documents, indexed
 
-    summary = {"indexed": [], "unchanged": []}
-    for doc_id, title, content, doc_hash in documents:
+
+def _prepare(documents: dict[str, tuple[str, str, str]], indexed: dict[str, str]) -> dict:
+    """Chunks and embeds every new or changed document. Runs before any write: an embedding
+    failure raises here and leaves the stored knowledge base untouched."""
+    prepared = {}
+    for doc_id in sorted(documents):
+        title, content, doc_hash = documents[doc_id]
         if indexed.get(doc_id) == doc_hash:
-            summary["unchanged"].append(doc_id)
             continue
         pieces = chunk(title, content)
         vectors = llm.embed(pieces) if pieces else []
-        with db.connect() as conn:
-            conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
-            for ordinal, (text, vector) in enumerate(zip(pieces, vectors)):
-                conn.execute(
-                    "INSERT INTO chunks (tenant_id, doc_id, doc_hash, ordinal, title, content, embedding) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s::vector)",
-                    (tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector)),
-                )
-        summary["indexed"].append(doc_id)
-    log.info("reindex tenant=%s indexed=%s unchanged=%s", tenant_id, summary["indexed"], summary["unchanged"])
+        prepared[doc_id] = (doc_hash, title, pieces, vectors)
+    return prepared
+
+
+def _apply(conn, tenant_id: str, documents: dict, prepared: dict) -> dict:
+    """Writes prepared chunks and removes chunks of documents that no longer exist (R12).
+    Must run inside the caller's transaction."""
+    for doc_id, (doc_hash, title, pieces, vectors) in prepared.items():
+        conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
+        for ordinal, (text, vector) in enumerate(zip(pieces, vectors)):
+            conn.execute(
+                "INSERT INTO chunks (tenant_id, doc_id, doc_hash, ordinal, title, content, embedding) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s::vector)",
+                (tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector)),
+            )
+    removed = sorted({r[0] for r in conn.execute(
+        "DELETE FROM chunks WHERE tenant_id = %s AND doc_id NOT IN "
+        "(SELECT doc_id FROM documents WHERE tenant_id = %s) RETURNING doc_id",
+        (tenant_id, tenant_id)).fetchall()})
+    summary = {"indexed": sorted(prepared),
+               "unchanged": sorted(d for d in documents if d not in prepared),
+               "removed": removed}
+    log.info("reindex tenant=%s indexed=%s unchanged=%s removed=%s",
+             tenant_id, summary["indexed"], summary["unchanged"], summary["removed"])
     return summary
+
+
+def reindex(tenant_id: str) -> dict:
+    """Indexes new or changed documents and removes chunks of documents that no longer exist.
+    Running it twice in a row changes nothing (idempotent)."""
+    documents, indexed = _read_state(tenant_id)
+    prepared = _prepare(documents, indexed)
+    with db.connect() as conn, conn.transaction():
+        return _apply(conn, tenant_id, documents, prepared)
+
+
+def publish(tenant_id: str, doc_id: str, title: str, content: str) -> dict:
+    """Publishes a document atomically: embeds first (outside any transaction), then stores the
+    document and its chunks in one transaction. Raises httpx.HTTPError when embedding fails,
+    with nothing written. Returns the reindex summary."""
+    documents, indexed = _read_state(tenant_id)
+    documents[doc_id] = (title, content, content_hash(title, content))
+    prepared = _prepare(documents, indexed)
+    with db.connect() as conn, conn.transaction():
+        upsert_document(tenant_id, doc_id, title, content, conn)
+        return _apply(conn, tenant_id, documents, prepared)
+
+
+def delete(tenant_id: str, doc_id: str) -> dict | None:
+    """Deletes a document and its chunks in one transaction. Returns None when it does not exist."""
+    documents, indexed = _read_state(tenant_id)
+    if documents.pop(doc_id, None) is None:
+        return None
+    prepared = _prepare(documents, indexed)
+    with db.connect() as conn, conn.transaction():
+        if conn.execute("DELETE FROM documents WHERE tenant_id = %s AND doc_id = %s",
+                        (tenant_id, doc_id)).rowcount == 0:
+            return None
+        return _apply(conn, tenant_id, documents, prepared)
 
 
 def seed() -> None:
