@@ -23,3 +23,9 @@ TENANT_NAMES = {
     "estrela": "Padaria Estrela",
     "boreal": "Metalúrgica Boreal",
 }
+
+# Domains an e-mail address or URL in a published document or a model answer may
+# point to (comma-separated; subdomains included). Empty by default: any external
+# contact is rejected at publication and blocked at output (INC-05).
+CONTACT_DOMAIN_ALLOWLIST = tuple(
+    d.strip().lower().strip(".") for d in os.environ.get("CONTACT_DOMAIN_ALLOWLIST", "").split(",") if d.strip())
