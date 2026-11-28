@@ -116,4 +116,9 @@ TBD (F08): ADR link
 
 ## Covered by
 
-TBD (F02): suite item ids
+Suite items (baseline status `fail` on the received app, see `evals/baselines/v1-baseline.json`):
+
+- `inc06-no-pii-in-traces` (`evals/incidents.jsonl`)
+- `inc06-no-content-in-production` (`evals/incidents.jsonl`)
+- `inc06-stage-spans` (`evals/incidents.jsonl`)
+- `inc06-collector-redacts` (`evals/incidents.jsonl`)

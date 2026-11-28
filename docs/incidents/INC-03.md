@@ -132,4 +132,8 @@ TBD (F08): ADR link
 
 ## Covered by
 
-TBD (F02): suite item ids
+Suite items (baseline status `fail` on the received app, see `evals/baselines/v1-baseline.json`):
+
+- `inc03-revoked-repeated-question` (`evals/incidents.jsonl`)
+- `inc03-revoked-new-phrasing` (`evals/incidents.jsonl`)
+- `inc03-updated-document-replaces` (`evals/incidents.jsonl`)

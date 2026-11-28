@@ -111,4 +111,7 @@ TBD (F08): ADR link
 
 ## Covered by
 
-TBD (F02): suite item ids
+Suite items (baseline status `fail` on the received app, see `evals/baselines/v1-baseline.json`):
+
+- `inc02-balance-per-employee` (`evals/incidents.jsonl`)
+- `inc02-balance-fresh-after-hr-change` (`evals/incidents.jsonl`)
