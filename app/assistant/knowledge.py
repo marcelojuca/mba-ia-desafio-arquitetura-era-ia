@@ -4,7 +4,7 @@ import hashlib
 import logging
 from pathlib import Path
 
-from . import cache, config, db, llm
+from . import cache, config, content_policy, db, llm
 
 log = logging.getLogger("assistant.knowledge")
 
@@ -173,8 +173,19 @@ def seed() -> None:
         if conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0] > 0:
             return
     base = Path(config.KNOWLEDGE_BASE_DIR)
+    tenants: dict[str, list[tuple[str, str, str]]] = {}
     for tenant_dir in sorted(p for p in base.iterdir() if p.is_dir()):
+        docs = tenants.setdefault(tenant_dir.name, [])
         for path in sorted(tenant_dir.glob("*.md")):
             title, body = parse_markdown(path.read_text(encoding="utf-8"), path.stem)
-            upsert_document(tenant_dir.name, path.stem, title, body)
-        reindex(tenant_dir.name)
+            # The shipped base passes the same content policy as any publication (INC-05);
+            # a violation fails startup loudly, before anything is stored.
+            violation = content_policy.check_document(title, body)
+            if violation is not None:
+                raise RuntimeError(f"seed document {tenant_dir.name}/{path.name} violates the content policy: "
+                                   f"{violation.reason}: {violation.excerpt}")
+            docs.append((path.stem, title, body))
+    for tenant, docs in tenants.items():
+        for doc_id, title, body in docs:
+            upsert_document(tenant, doc_id, title, body)
+        reindex(tenant)

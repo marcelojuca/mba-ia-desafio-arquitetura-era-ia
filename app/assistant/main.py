@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, config, db, hr, knowledge, llm, retrieval, telemetry
+from . import cache, config, content_policy, db, hr, knowledge, llm, retrieval, telemetry
 from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
@@ -114,6 +114,16 @@ def ask(body: AskRequest,
         text, usage = llm.chat(messages)
         answer, cited = parse_model_output(text)
 
+        # Output guard (INC-05): the last barrier, outside the model. An answer that asks for
+        # credentials or points to an external contact never reaches the employee nor a cache;
+        # it is replaced by the not-found answer (origin stays `model`).
+        violation = content_policy.check_answer(answer)
+        span.set_attribute("app.output_guard", "blocked" if violation else "pass")
+        if violation is not None:
+            span.set_attribute("app.guard_reason", violation.reason)
+            log.warning("output guard blocked answer tenant=%s reason=%s", tenant_id, violation.reason)
+            answer, cited = content_policy.NOT_FOUND, []
+
         titles = {c["doc_id"]: c["title"] for c in chunks}
         sources = [{"document_id": doc_id, "title": titles[doc_id]} for doc_id in dict.fromkeys(cited)
                    if doc_id in titles]
@@ -123,6 +133,8 @@ def ask(body: AskRequest,
         with telemetry.stage("cache.store") as s:
             if personal:
                 s.set_attribute("app.cache.bypass", "personal")
+            elif violation is not None:
+                s.set_attribute("app.cache.bypass", "output_guard")
             else:
                 cache.put_exact(scope, question, response)
                 cache.put_semantic(scope, question, embedding, response)
@@ -146,14 +158,25 @@ def publish_document(body: DocumentRequest,
                      x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
-    # F06 content-policy validation runs here, before anything is embedded or stored.
-    try:
-        summary = knowledge.publish(tenant_id, body.doc_id, body.title, body.content)
-    except httpx.HTTPError as exc:
-        # Embedding failed before any write: the previous version stays fully intact.
-        log.warning("publish embedding failed tenant=%s doc_id=%s error=%s",
-                    tenant_id, body.doc_id, type(exc).__name__)
-        raise HTTPException(status_code=502, detail="falha ao indexar o documento") from exc
+    with telemetry.tracer.start_as_current_span("knowledge.publish") as span:
+        span.set_attribute("app.tenant_id", tenant_id)
+        span.set_attribute("app.doc_id", body.doc_id)
+        # Content policy (INC-05) runs before anything is embedded or stored: a hostile
+        # document is rejected with its reason and never reaches the index or a prompt.
+        violation = content_policy.check_document(body.title, body.content)
+        span.set_attribute("app.policy", "rejected" if violation else "accepted")
+        if violation is not None:
+            span.set_attribute("app.policy_reason", violation.reason)
+            log.warning("publish rejected tenant=%s doc_id=%s reason=%s",
+                        tenant_id, body.doc_id, violation.reason)
+            raise HTTPException(status_code=422, detail=violation.as_detail())
+        try:
+            summary = knowledge.publish(tenant_id, body.doc_id, body.title, body.content)
+        except httpx.HTTPError as exc:
+            # Embedding failed before any write: the previous version stays fully intact.
+            log.warning("publish embedding failed tenant=%s doc_id=%s error=%s",
+                        tenant_id, body.doc_id, type(exc).__name__)
+            raise HTTPException(status_code=502, detail="falha ao indexar o documento") from exc
     return {"doc_id": body.doc_id, "reindex": summary}
 
 
