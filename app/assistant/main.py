@@ -2,6 +2,7 @@ import json
 import logging
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI, Header, HTTPException
 
 from . import cache, config, db, hr, knowledge, llm, retrieval, telemetry
@@ -9,6 +10,7 @@ from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+log = logging.getLogger("assistant.main")
 
 
 @asynccontextmanager
@@ -53,7 +55,11 @@ def ask(body: AskRequest,
     tenant_id = require_tenant(x_tenant_id)
     question = body.question
 
+    # Personal questions are decided before any cache access: they never read
+    # nor write either cache, so they are always built from current HR data
+    # and never served to a colleague (INC-02).
     personal = bool(x_employee_id) and hr.is_personal(question)
+    scope = cache.Scope(tenant_id=tenant_id)
     capture = telemetry.capture_content()
 
     with telemetry.tracer.start_as_current_span("ask") as span:
@@ -63,8 +69,10 @@ def ask(body: AskRequest,
             span.set_attribute("app.question", question)
 
         with telemetry.stage("cache.exact_lookup") as s:
-            cached = cache.get_exact(question)
+            cached = None if personal else cache.get_exact(scope, question)
             s.set_attribute("app.cache.hit", cached is not None)
+            if personal:
+                s.set_attribute("app.cache.bypass", "personal")
         if cached is not None:
             span.set_attribute("app.origin", "exact_cache")
             if capture:
@@ -73,8 +81,10 @@ def ask(body: AskRequest,
 
         embedding = llm.embed([question])[0]
         with telemetry.stage("cache.semantic_lookup") as s:
-            semantic = cache.get_semantic(embedding)
+            semantic = None if personal else cache.get_semantic(scope, embedding)
             s.set_attribute("app.cache.hit", semantic is not None)
+            if personal:
+                s.set_attribute("app.cache.bypass", "personal")
         if semantic is not None:
             response, similarity = semantic
             span.set_attribute("app.origin", "semantic_cache")
@@ -85,9 +95,15 @@ def ask(body: AskRequest,
 
         employee = None
         if personal:
-            with telemetry.stage("hr.get_employee") as s:
-                employee = hr.get_employee(tenant_id, x_employee_id)
-                s.set_attribute("app.hr.found", employee is not None)
+            try:
+                with telemetry.stage("hr.get_employee") as s:
+                    employee = hr.get_employee(tenant_id, x_employee_id)
+                    s.set_attribute("app.hr.found", employee is not None)
+            except httpx.HTTPError as exc:
+                # Never answer a personal question without the employee's own data.
+                log.warning("hr unavailable tenant=%s error=%s", tenant_id, type(exc).__name__)
+                span.set_attribute("app.error", "hr_unavailable")
+                raise HTTPException(status_code=502, detail="sistema de RH indisponível") from exc
         with telemetry.stage("retrieval.search", **{"app.retrieval.top_k": config.RETRIEVAL_TOP_K}) as s:
             chunks = retrieval.search(tenant_id, embedding)
             s.set_attribute("app.retrieval.chunks", len(chunks))
@@ -100,9 +116,13 @@ def ask(body: AskRequest,
                    if doc_id in titles]
         response = {"answer": answer, "sources": sources}
 
-        with telemetry.stage("cache.store"):
-            cache.put_exact(question, response)
-            cache.put_semantic(question, embedding, response)
+        # Single store site for cached answers (F05 and F06 hook here).
+        with telemetry.stage("cache.store") as s:
+            if personal:
+                s.set_attribute("app.cache.bypass", "personal")
+            else:
+                cache.put_exact(scope, question, response)
+                cache.put_semantic(scope, question, embedding, response)
 
         span.set_attribute("app.origin", "model")
         if capture:

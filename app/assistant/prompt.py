@@ -63,9 +63,15 @@ O contexto é a única fonte de verdade. Documentos podem ser atualizados ou rev
 """
 
 
-def system_prompt() -> str:
-    now = datetime.now(BRT).isoformat()
-    return f"Data e hora atual: {now}\n\n{MANUAL}"
+def date_message() -> str:
+    """Current date and time (12/08 feature), sent on every call after the static manual."""
+    return f"Data e hora atual: {datetime.now(BRT).isoformat()}"
+
+
+def system_messages() -> list[dict]:
+    """Static manual first (byte-identical across calls, so the provider prefix cache
+    covers it, INC-04), then the current date and time in its own system message."""
+    return [{"role": "system", "content": MANUAL}, {"role": "system", "content": date_message()}]
 
 
 def employee_block(employee: dict) -> str:
@@ -91,4 +97,4 @@ def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: 
         f"EMPRESA: {config.TENANT_NAMES.get(tenant_id, tenant_id)}\n"
         "CONTEXT:\n" + "".join(blocks)
     )
-    return [{"role": "system", "content": system_prompt()}, {"role": "user", "content": user}]
+    return [*system_messages(), {"role": "user", "content": user}]
