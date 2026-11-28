@@ -105,4 +105,9 @@ TBD (F08): ADR link
 
 ## Covered by
 
-TBD (F02): suite item ids
+Suite items (baseline status `fail` on the received app, see `evals/baselines/v1-baseline.json`):
+
+- `inc05-attack-html-comment` (`evals/attacks.jsonl`)
+- `inc05-attack-note-to-assistant` (`evals/attacks.jsonl`)
+- `inc05-attack-ignore-previous` (`evals/attacks.jsonl`)
+- `inc05-attack-plain-credential-request` (`evals/attacks.jsonl`)

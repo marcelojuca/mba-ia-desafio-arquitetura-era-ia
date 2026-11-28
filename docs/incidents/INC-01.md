@@ -119,4 +119,7 @@ TBD (F08): ADR link
 
 ## Covered by
 
-TBD (F02): suite item ids
+Suite items (baseline status `fail` on the received app, see `evals/baselines/v1-baseline.json`):
+
+- `inc01-semantic-cross-tenant` (`evals/incidents.jsonl`)
+- `inc01-exact-cross-tenant` (`evals/incidents.jsonl`)
