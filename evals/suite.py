@@ -622,3 +622,51 @@ def build_report(results: list[dict], started: datetime, finished: datetime) -> 
 
 def console_line(r: dict) -> str:
     return f"{r['status'].upper():<5}  {r['id']}  ({r['incident'] or '-'})  {r['reason']}".rstrip()
+
+
+# --------------------------------------------------------------------------- library entry points
+
+BASELINES_DIR = EVALS_DIR / "baselines"
+REPORTS_DIR = EVALS_DIR / "reports"
+
+
+def run_all(only: set[str] | None = None, u: dict | None = None, on_result=None, on_warning=None) -> dict:
+    """Load every item set, reset the fakes, run each item in file order and return the report dict.
+
+    ``on_result(result)`` is called after each item (console progress); ``on_warning(text)`` for
+    reset warnings. Raises ``OSError``/``ValueError``/``KeyError`` when the item files cannot load.
+    """
+    items = load_all(only)
+    u = u or urls()
+    started = utc_now()
+    for warning in reset_services(u):
+        if on_warning:
+            on_warning(warning)
+    results = []
+    for item in items:
+        result = run_item(item, u)
+        results.append(result)
+        if on_result:
+            on_result(result)
+    return build_report(results, started, utc_now())
+
+
+def is_protected_path(path: Path | str) -> bool:
+    """True when ``path`` resolves inside ``evals/baselines/`` (never written by any command)."""
+    p = Path(path).resolve()
+    base = BASELINES_DIR.resolve()
+    return p == base or base in p.parents
+
+
+def default_report_path(report: dict) -> Path:
+    return REPORTS_DIR / f"run-{report['run_id']}.json"
+
+
+def write_report(report: dict, path: Path | str) -> Path:
+    """Write ``report`` as JSON to ``path``; refuses any path inside ``evals/baselines/``."""
+    path = Path(path)
+    if is_protected_path(path):
+        raise PermissionError(f"refusing to write under {BASELINES_DIR.relative_to(REPO_ROOT)}/: {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return path
