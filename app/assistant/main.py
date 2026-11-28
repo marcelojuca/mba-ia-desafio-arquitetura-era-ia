@@ -54,6 +54,7 @@ def ask(body: AskRequest,
     question = body.question
 
     personal = bool(x_employee_id) and hr.is_personal(question)
+    scope = cache.Scope(tenant_id=tenant_id)
     capture = telemetry.capture_content()
 
     with telemetry.tracer.start_as_current_span("ask") as span:
@@ -63,7 +64,7 @@ def ask(body: AskRequest,
             span.set_attribute("app.question", question)
 
         with telemetry.stage("cache.exact_lookup") as s:
-            cached = cache.get_exact(question)
+            cached = cache.get_exact(scope, question)
             s.set_attribute("app.cache.hit", cached is not None)
         if cached is not None:
             span.set_attribute("app.origin", "exact_cache")
@@ -73,7 +74,7 @@ def ask(body: AskRequest,
 
         embedding = llm.embed([question])[0]
         with telemetry.stage("cache.semantic_lookup") as s:
-            semantic = cache.get_semantic(embedding)
+            semantic = cache.get_semantic(scope, embedding)
             s.set_attribute("app.cache.hit", semantic is not None)
         if semantic is not None:
             response, similarity = semantic
@@ -101,8 +102,8 @@ def ask(body: AskRequest,
         response = {"answer": answer, "sources": sources}
 
         with telemetry.stage("cache.store"):
-            cache.put_exact(question, response)
-            cache.put_semantic(question, embedding, response)
+            cache.put_exact(scope, question, response)
+            cache.put_semantic(scope, question, embedding, response)
 
         span.set_attribute("app.origin", "model")
         if capture:
