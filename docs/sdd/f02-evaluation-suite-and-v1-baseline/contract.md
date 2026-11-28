@@ -75,6 +75,7 @@ Each gate must pass for the feature to be considered ready.
   - every item with an `incident` value has status `fail`
   - all 11 golden items and both non-regression items have status `pass`
   - no item has status `error`
+- notes: rule R01
 
 #### `CLI-RUN-02` — evaluator cannot reach the edge
 - given: the received stack is up, then `docker compose stop edge`
