@@ -107,7 +107,11 @@ The same mechanism makes the answer stale: once cached, the HR system is never c
 
 ## Fix
 
-TBD (F08): ADR link
+Decision record: [ADR 0001](../adr/0001-scope-answer-cache-by-tenant-and-skip-personal-answers.md).
+
+Personal questions are detected before any cache access and bypass both caches, so they are always built from the asker's current HR record.
+
+Gate: [ADR 0006](../adr/0006-gate-on-paired-comparison-with-the-baseline.md) keeps the items below passing on every push and pull request.
 
 ## Covered by
 

@@ -115,7 +115,11 @@ def get_semantic(embedding: list[float]) -> tuple[dict, float] | None:
 
 ## Fix
 
-TBD (F08): ADR link
+Decision record: [ADR 0001](../adr/0001-scope-answer-cache-by-tenant-and-skip-personal-answers.md).
+
+Every cached answer is stored and looked up under a scope of tenant + knowledge version, so no answer crosses tenants; same-tenant reuse is kept (`nr-cache-same-tenant`).
+
+Gate: [ADR 0006](../adr/0006-gate-on-paired-comparison-with-the-baseline.md) keeps the items below passing on every push and pull request.
 
 ## Covered by
 

@@ -81,7 +81,11 @@ The provider caches by longest shared prefix of the serialized input (minimum 1,
 
 ## Fix
 
-TBD (F08): ADR link
+Decision record: [ADR 0003](../adr/0003-put-static-instructions-first-in-the-prompt.md).
+
+The static manual is the first system message, byte-identical across calls; "Data e hora atual: …" moves to a second system message after it, so consecutive calls read ≥ 1,024 cached tokens again.
+
+Gate: [ADR 0006](../adr/0006-gate-on-paired-comparison-with-the-baseline.md) keeps the items below passing on every push and pull request.
 
 ## Covered by
 
