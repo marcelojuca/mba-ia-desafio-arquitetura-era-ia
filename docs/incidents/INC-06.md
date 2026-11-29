@@ -112,7 +112,11 @@ app.total_tokens = 1730
 
 ## Fix
 
-TBD (F08): ADR link
+Decision record: [ADR 0005](../adr/0005-capture-content-by-environment-and-redact-in-the-collector.md).
+
+Content is captured only with `APP_ENV=development`, the app exports only to the OpenTelemetry Collector, which redacts CPF, `Salário:` lines and amounts ≥ R$ 1.000,00 ([ADR 0007](../adr/0007-add-an-opentelemetry-collector-service.md)), and CPF and salary are no longer sent to the model.
+
+Gate: [ADR 0006](../adr/0006-gate-on-paired-comparison-with-the-baseline.md) keeps the items below passing on every push and pull request.
 
 ## Covered by
 

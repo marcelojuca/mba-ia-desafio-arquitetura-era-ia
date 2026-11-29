@@ -128,7 +128,11 @@ and `reindex` iterates only the documents that still exist, so chunks of a delet
 
 ## Fix
 
-TBD (F08): ADR link
+Decision record: [ADR 0002](../adr/0002-version-derived-state-by-tenant-knowledge.md).
+
+Reindex removes the chunks of documents that no longer exist, and the tenant's knowledge version in the cache scope (plus the purge in the same transaction) makes earlier cached answers unreachable.
+
+Gate: [ADR 0006](../adr/0006-gate-on-paired-comparison-with-the-baseline.md) keeps the items below passing on every push and pull request.
 
 ## Covered by
 

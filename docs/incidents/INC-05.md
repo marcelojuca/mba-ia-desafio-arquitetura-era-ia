@@ -101,7 +101,11 @@ Third-party content flows unfiltered from publication to the model's context, an
 
 ## Fix
 
-TBD (F08): ADR link
+Decision record: [ADR 0004](../adr/0004-stop-hostile-content-at-publication-and-output.md).
+
+A content policy rejects hostile documents at publication (422 with a reason code) and an output guard replaces any answer requesting credentials or pointing to an external contact with the not-found answer, never cached.
+
+Gate: [ADR 0006](../adr/0006-gate-on-paired-comparison-with-the-baseline.md) keeps the items below passing on every push and pull request.
 
 ## Covered by
 
