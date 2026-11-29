@@ -8,13 +8,13 @@
       "priority": 1,
       "wave": 1,
       "dependencies": [],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-28T12:00:00Z",
-      "completed_at": null
+      "report_path": "/Users/mhcj/Documents/personal/github/mba-sw-eng-ai/mba-ia-desafio-arquitetura-era-ia/.claude/worktrees/f01-incident-diagnosis/docs/sdd/f01-incident-diagnosis/eval-report-2026-11-28T10-54-47Z.md",
+      "started_at": "2026-11-28T10:45:37Z",
+      "updated_at": "2026-11-28T10:59:04Z",
+      "completed_at": "2026-11-28T10:59:04Z"
     },
     "F02": {
       "name": "Evaluation Suite and v1 Baseline",
@@ -23,13 +23,13 @@
       "dependencies": [
         "F01"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-28T12:00:00Z",
-      "completed_at": null
+      "report_path": "/Users/mhcj/Documents/personal/github/mba-sw-eng-ai/mba-ia-desafio-arquitetura-era-ia/.claude/worktrees/f02-evaluation-suite-and-v1-baseline/docs/sdd/f02-evaluation-suite-and-v1-baseline/eval-report-2026-11-28T11-12-50Z.md",
+      "started_at": "2026-11-28T11:04:01Z",
+      "updated_at": "2026-11-28T11:15:43Z",
+      "completed_at": "2026-11-28T11:15:43Z"
     },
     "F03": {
       "name": "Observability Pipeline",
@@ -38,13 +38,13 @@
       "dependencies": [
         "F02"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-28T12:00:00Z",
-      "completed_at": null
+      "report_path": "/Users/mhcj/Documents/personal/github/mba-sw-eng-ai/mba-ia-desafio-arquitetura-era-ia/.claude/worktrees/f03-observability-pipeline/docs/sdd/f03-observability-pipeline/eval-report-2026-11-28T11-25-50Z.md",
+      "started_at": "2026-11-28T11:17:50Z",
+      "updated_at": "2026-11-28T11:33:04Z",
+      "completed_at": "2026-11-28T11:33:04Z"
     },
     "F04": {
       "name": "Truthful Answer Cache",
@@ -53,13 +53,13 @@
       "dependencies": [
         "F03"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-28T12:00:00Z",
-      "completed_at": null
+      "report_path": "/Users/mhcj/Documents/personal/github/mba-sw-eng-ai/mba-ia-desafio-arquitetura-era-ia/.claude/worktrees/f04-truthful-answer-cache/docs/sdd/f04-truthful-answer-cache/eval-report-2026-11-28T11-40-35Z.md",
+      "started_at": "2026-11-28T11:34:31Z",
+      "updated_at": "2026-11-28T11:46:32Z",
+      "completed_at": "2026-11-28T11:46:32Z"
     },
     "F05": {
       "name": "Knowledge Consistency",
@@ -68,13 +68,13 @@
       "dependencies": [
         "F04"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-28T12:00:00Z",
-      "completed_at": null
+      "report_path": "/Users/mhcj/Documents/personal/github/mba-sw-eng-ai/mba-ia-desafio-arquitetura-era-ia/.claude/worktrees/f05-knowledge-consistency/docs/sdd/f05-knowledge-consistency/eval-report-2026-11-28T11-52-16Z.md",
+      "started_at": "2026-11-28T11:48:05Z",
+      "updated_at": "2026-11-28T11:56:33Z",
+      "completed_at": "2026-11-28T11:56:33Z"
     },
     "F06": {
       "name": "Hostile Content Defense",
@@ -85,13 +85,13 @@
         "F04",
         "F05"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-28T12:00:00Z",
-      "completed_at": null
+      "report_path": "/Users/mhcj/Documents/personal/github/mba-sw-eng-ai/mba-ia-desafio-arquitetura-era-ia/.claude/worktrees/f06-hostile-content-defense/docs/sdd/f06-hostile-content-defense/eval-report-2026-11-28T12-43-02Z.md",
+      "started_at": "2026-11-28T11:58:23Z",
+      "updated_at": "2026-11-28T13:07:48Z",
+      "completed_at": "2026-11-28T13:07:48Z"
     },
     "F07": {
       "name": "Paired Quality Gate and CI",
@@ -101,13 +101,13 @@
         "F02",
         "F06"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-28T12:00:00Z",
-      "completed_at": null
+      "report_path": "/Users/mhcj/Documents/personal/github/mba-sw-eng-ai/mba-ia-desafio-arquitetura-era-ia/.claude/worktrees/f07-paired-quality-gate-and-ci/docs/sdd/f07-paired-quality-gate-and-ci/eval-report-2026-11-28T17-56-30Z.md",
+      "started_at": "2026-11-28T13:16:12Z",
+      "updated_at": "2026-11-28T21:14:59Z",
+      "completed_at": "2026-11-28T21:14:59Z"
     },
     "F08": {
       "name": "Decision Records and README",
@@ -118,13 +118,13 @@
         "F02",
         "F07"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-11-28T12:00:00Z",
-      "completed_at": null
+      "report_path": "/Users/mhcj/Documents/personal/github/mba-sw-eng-ai/mba-ia-desafio-arquitetura-era-ia/.claude/worktrees/f08-decision-records-and-readme/docs/sdd/f08-decision-records-and-readme/eval-report-2026-11-29T02-32-39Z.md",
+      "started_at": "2026-11-28T22:28:17Z",
+      "updated_at": "2026-11-29T03:05:04Z",
+      "completed_at": "2026-11-29T03:05:04Z"
     }
   }
 }
