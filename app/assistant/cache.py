@@ -40,14 +40,14 @@ def normalize(question: str) -> str:
 
 
 def exact_key(scope: Scope, question: str) -> str:
-    return hashlib.sha256(f"{scope.key()}{_SEPARATOR}{normalize(question)}".encode()).hexdigest()
+    # DEMO REVERT of the INC-01 fix: the key is the question only, as in the received app.
+    return hashlib.sha256(normalize(question).encode()).hexdigest()
 
 
 def get_exact(scope: Scope, question: str) -> dict | None:
     with db.connect() as conn:
-        row = conn.execute("SELECT response FROM answer_cache WHERE cache_key = %s AND tenant_id = %s "
-                           "AND knowledge_version = %s",
-                           (exact_key(scope, question), scope.tenant_id, scope.knowledge_version)).fetchone()
+        row = conn.execute("SELECT response FROM answer_cache WHERE cache_key = %s",
+                           (exact_key(scope, question),)).fetchone()
     return row[0] if row else None
 
 
@@ -66,8 +66,8 @@ def get_semantic(scope: Scope, embedding: list[float]) -> tuple[dict, float] | N
     with db.connect() as conn:
         row = conn.execute(
             "SELECT response, 1 - (embedding <=> %s::vector) AS similarity FROM semantic_cache "
-            "WHERE tenant_id = %s AND knowledge_version = %s ORDER BY embedding <=> %s::vector LIMIT 1",
-            (vector, scope.tenant_id, scope.knowledge_version, vector),
+            "ORDER BY embedding <=> %s::vector LIMIT 1",  # DEMO REVERT: no scope filter
+            (vector, vector),
         ).fetchone()
     if row and row[1] >= config.SEMANTIC_CACHE_THRESHOLD:
         return row[0], float(row[1])
